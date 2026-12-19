@@ -33,7 +33,7 @@
     "DESIGN.md"
   ],
   "engines": {
-    "dsh": ">=0.3.0-rc.4"
+    "dsh": ">=0.3.0-rc.4 <0.3.1-0"
   },
   "dsh": {
     "bundle": {
