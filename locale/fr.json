@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Toucher pour écrire",
+    "description": "Sur tous les appareils, le champ de saisie ne prend pas le focus à l’ouverture ou au changement de session. Touchez-le ou cliquez dessus pour écrire."
+  }
+}

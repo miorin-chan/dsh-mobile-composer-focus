@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <rect x="6.5" y="8" width="23" height="14" rx="3.5" stroke="url(#dsh-mobile-composer-focus-icon)" stroke-width="2"/>
+  <path d="M11.5 13h.1m4.2 0h.1m4.2 0h.1m4.2 0h.1M14 17.5h8" stroke="#7584D7" stroke-width="2" stroke-linecap="round"/>
+  <path d="m14 26 4 3 4-3" stroke="#596BD1" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="dsh-mobile-composer-focus-icon" x1="22" y1="9" x2="14" y2="28" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7AC2FF"/>
+      <stop offset="1" stop-color="#4A65E8"/>
+    </linearGradient>
+  </defs>
+</svg>
