@@ -5,10 +5,10 @@
 Open or switch sessions without leaving the message field focused.
 Tap or click the field to type.
 
-In **Plugins → Mobile Modular Improvement Plan**, toggle **Tap to focus** independently.
+Toggle **Tap to focus** in **Plugins**.
 The switch applies to every device using that profile.
 
-For standalone use, run `pnpm install` and `npm run build`, then select this directory in **Plugins → Add plugin**.
+To install from source, run `pnpm install` and `npm run build`, then select this directory in **Plugins → Add plugin**.
 Use only one installation per profile.
 
 [Project documentation](docs/README.md)
