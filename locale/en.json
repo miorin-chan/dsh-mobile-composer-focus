@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Tap to focus",
-    "description": "Keep the message field unfocused when opening or switching sessions on any device. Tap or click to type."
+    "description": "Opening or switching sessions no longer focuses the message field. Tap or click it when you want to type.",
+    "detail": "docs/DETAIL.md"
   }
 }
