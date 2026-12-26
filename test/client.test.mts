@@ -1,48 +1,72 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { test } from 'node:test'
-import vm from 'node:vm'
+import { after, test } from 'node:test'
+import {
+  createTestContext,
+  installDomEnvironment,
+  loadClientBundle,
+} from '@miorin/dsh-plugin-test-kit'
 
-test('releases only opening focus in the current composer and leaves later clicks alone', async () => {
-  let focused = false
-  const editor = { blur() { focused = false } }
-  const card = { querySelector(selector) {
-    assert.equal(selector, '[data-composer-input]:focus')
-    return focused ? editor : null
-  } }
-  const anchor = { current: { closest(selector) { assert.equal(selector, '[data-composer-card]'); return card } } }
-  let render, lastSession
-  const react = {
-    createElement: () => null,
-    useRef: () => anchor,
-    useEffect(run, [session]) {
-      if (session !== lastSession) run()
-      lastSession = session
-    },
-  }
-  const slots = {
-    inject(name, install) { assert.equal(name, 'conversation.input.overlay'); install() },
-    register(options, component) { assert.equal(options.id, 'dsh-mobile-composer-focus'); render = component },
-  }
-  const load = ({ factory }) => factory(() => react).apply({ slots })
-  vm.runInNewContext(readFileSync(new URL('../client.js', import.meta.url), 'utf8'), {
-    window: { __ModuleLoader__: { load } }, queueMicrotask,
+const dom = installDomEnvironment({ fromUrl: import.meta.url })
+after(() => { dom.restore() })
+
+const bundle = loadClientBundle(new URL('../client.js', import.meta.url), {
+  expectedId: '@miorin/dsh-mobile-composer-focus',
+})
+const h = bundle.react.createElement
+
+test('releases only opening focus in the current composer and leaves later clicks alone', async t => {
+  const ctx = createTestContext()
+  bundle.plugin.apply(ctx)
+  const entry = ctx.slots.require('conversation.input.overlay')
+  assert.equal(entry.options.id, 'dsh-mobile-composer-focus')
+
+  const roots = bundle.createRootManager()
+  t.after(async () => {
+    await roots.unmountAllAsync()
+    ctx.disposeSync()
+    ctx.assertClean()
   })
 
-  render({ sessionId: 'first' })
-  focused = true // Parent InputBar restores focus after its children run effects.
+  // Mirrors parent InputBar restoring focus right after child effects run.
+  let editor!: HTMLTextAreaElement
+  let restoreFocusOnEffect = false
+  const FocusGuard = entry.component
+  function Parent({ sessionId, tick }: { sessionId: string; tick: number }) {
+    const inputRef = bundle.react.useRef<HTMLTextAreaElement>(null)
+    bundle.react.useEffect(() => {
+      editor = inputRef.current!
+      if (restoreFocusOnEffect) inputRef.current?.focus()
+    }, [sessionId, tick])
+    return h(
+      'div',
+      { 'data-composer-card': '' },
+      h('textarea', { 'data-composer-input': '', ref: inputRef }),
+      h(FocusGuard, { sessionId }),
+    )
+  }
+
+  restoreFocusOnEffect = true
+  const view = await roots.mountAsync(h(Parent, { sessionId: 'first', tick: 0 }))
   await Promise.resolve()
-  assert.equal(focused, false)
-  focused = true // User clicks the field.
-  render({ sessionId: 'first' })
+  assert.ok(dom.document.activeElement !== editor, 'opening focus must be released')
+
+  // User clicks the field inside the same session; re-rendering must not blur it.
+  restoreFocusOnEffect = false
+  editor.focus()
+  await roots.act(async () => { view.root.render(h(Parent, { sessionId: 'first', tick: 1 })) })
+  assert.ok(dom.document.activeElement === editor, 'later click in same session stays focused')
+
+  // Switching session releases focus again.
+  await roots.act(async () => { view.root.render(h(Parent, { sessionId: 'second', tick: 2 })) })
+  assert.ok(dom.document.activeElement !== editor, 'switching session releases focus')
+
+  // Unmounting before the microtask drains leaves the focused input untouched.
+  editor.focus()
+  await roots.act(async () => { view.root.render(h(Parent, { sessionId: 'third', tick: 3 })) })
+  await roots.unmountAllAsync()
+  dom.document.body.append(editor)
+  editor.focus()
   await Promise.resolve()
-  assert.equal(focused, true)
-  render({ sessionId: 'second' })
-  await Promise.resolve()
-  assert.equal(focused, false)
-  render({ sessionId: 'third' })
-  anchor.current = null // Unmounted before the microtask runs.
-  focused = true
-  await Promise.resolve()
-  assert.equal(focused, true)
+  assert.ok(dom.document.activeElement === editor, 'unmounted guard leaves focus alone')
+  editor.remove()
 })
